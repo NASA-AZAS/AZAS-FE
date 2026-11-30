@@ -14,3 +14,6 @@ _workspace/
 __pycache__/
 *.pyc
 .DS_Store
+
+# Local raw mission snapshot
+/src/mocks/mission/

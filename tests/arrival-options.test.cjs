@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const ts = require('typescript');
+const liveProcess = { env: { EXPO_PUBLIC_MISSION_SOURCE: 'live' } };
 
 test('arrival options hide unsupported dates and analyses use backend visibility defaults', async () => {
   const requests = [];
@@ -24,7 +25,7 @@ test('arrival options hide unsupported dates and analyses use backend visibility
     compilerOptions: { module: ts.ModuleKind.CommonJS },
   }).outputText;
   const mod = { exports: {} };
-  new Function('require', 'module', 'exports', 'fetch', code)(() => ({}), mod, mod.exports, fetch);
+  new Function('require', 'module', 'exports', 'fetch', 'process', code)(() => ({}), mod, mod.exports, fetch, liveProcess);
   const api = mod.exports, signal = new AbortController().signal;
   assert.equal(api.defaultDeadline, '2029-12-31');
   const id = await api.startAnalysis(6, api.defaultDeadline, signal);
@@ -57,7 +58,7 @@ function selectedApi({ empty = false, wrongDate = false, emptyWindows = false } 
   };
   const code = ts.transpileModule(readFileSync('src/screens/solar-system/mission-api.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
   const mod = { exports: {} };
-  new Function('require', 'module', 'exports', 'fetch', code)(name => name === './launch-sites' ? { launchSiteLabel: name => ({ name }) } : name === './surface-sky-data' ? { createSurfaceTrack: report => { trackReport = report; return report; } } : { siteConditionsFromMean: () => undefined }, mod, mod.exports, fetch);
+  new Function('require', 'module', 'exports', 'fetch', 'process', code)(name => name === './launch-sites' ? { launchSiteLabel: name => ({ name }) } : name === './surface-sky-data' ? { createSurfaceTrack: report => { trackReport = report; return report; } } : { siteConditionsFromMean: () => undefined }, mod, mod.exports, fetch, liveProcess);
   return { api: mod.exports, first, later, requests, report: () => trackReport };
 }
 

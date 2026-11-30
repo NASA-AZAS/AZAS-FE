@@ -10,7 +10,7 @@ An interactive lunar exploration and mission-planning frontend that connects a v
 
 Built with **React Native, Expo, TypeScript, and Three.js**, AZAS brings a complex mission workflow into one landscape-first experience: explore the Moon, choose a destination, find a mission opportunity, select a launch, and follow the journey to the surface.
 
-> This repository contains the frontend. Mission analysis is provided by a separately operated backend. AZAS is a hackathon demonstration and educational visualization, not an operational flight-planning system.
+> This repository contains the frontend. The app ships with captured mission results. AZAS is a hackathon demonstration and educational visualization, not an operational flight-planning system.
 
 ## Preview
 
@@ -55,13 +55,13 @@ The overview exaggerates body sizes and lunar separation for readability. Close-
 
 ### Lunar south-pole candidate explorer
 
-- Retrieve landing candidates from the backend and place them at their lunar coordinates.
+- Load landing candidates from the mission data and place them at their lunar coordinates.
 - Explore a bundled south-pole mosaic and select a candidate from the map or selection interface.
 - View site-specific terrain panoramas, a local minimap, and camera azimuth/elevation readouts.
-- Show sunlight and Earth-visibility summaries when the backend supplies valid values.
+- Show sunlight and Earth-visibility summaries when valid values are available.
 - Use guided dialogue to introduce the lunar south pole and candidate-selection workflow.
 
-Bundled map crops and panoramas cover the project's 27 candidate identifiers. The live candidate list depends on the backend response; a local JSON snapshot does not replace that API request.
+Bundled map crops and panoramas cover the project's 27 candidate identifiers. The bundled dataset covers all 27 sites.
 
 ### Mission date analysis and launch selection
 
@@ -71,7 +71,7 @@ Bundled map crops and panoramas cover the project's 27 candidate identifiers. Th
 - Browse launch locations on Earth with site descriptions and credited photographs.
 - Keep the selected landing site, touchdown, analysis run, and launch candidate associated throughout the workflow.
 
-The frontend requests the backend's first qualifying touchdown opportunity for the selected constraints. Available dates and launches depend on the analysis result; a successful result is not guaranteed for every selection.
+The frontend loads qualifying touchdown opportunities from the mission data. Available dates and launches depend on the analysis result; a successful result is not guaranteed for every selection.
 
 ### Preliminary trajectory and journey playback
 
@@ -101,7 +101,7 @@ The accepted trajectory segment is Earth-centered ICRF, from translunar injectio
 7. Choose **Next Stop The Moon** to prepare the preliminary trajectory, then **Start the Journey** to begin playback.
 8. After arrival, explore the surface panorama and the available sky-observation timeline.
 
-The mission-analysis steps require an accessible backend. If a combination produces no opportunity or no preliminary transfer, try another candidate, deadline, or launch option. Loading and queue delays depend on the backend service.
+If a site has no qualifying opportunity, choose a different landing site.
 
 ## Run locally
 
@@ -111,7 +111,7 @@ The mission-analysis steps require an accessible backend. If a combination produ
 - **npm**, included with Node.js.
 - **Git** to clone the repository.
 - A browser with **WebGL** enabled for the web experience.
-- Internet access for dependency installation and backend mission requests.
+- Internet access for dependency installation.
 
 For native development, use a device/client compatible with **Expo SDK 58**. Opening an iOS simulator requires macOS and Xcode; opening an Android emulator requires Android Studio and a configured virtual device. Native device behavior should be validated separately from the deployed web experience.
 
@@ -125,27 +125,13 @@ npm ci
 
 `npm ci` installs the dependency tree recorded in `package-lock.json`.
 
-### 2. Configure the API
+### 2. Mission data
 
-```sh
-cp .env.example .env.local
-```
+The app reads bundled mission data by default. It covers the original 27 landing sites and the captured opportunities through 2029-12-31, with 48 hours of surface activity. The web export serves the compressed data as static assets and loads trajectory groups as needed.
 
-The example contains:
+To opt into a compatible live backend, set `EXPO_PUBLIC_MISSION_SOURCE=live` and `EXPO_PUBLIC_API_BASE_URL` (including `/api/v1`) before starting or exporting the app.
 
-```dotenv
-EXPO_PUBLIC_API_BASE_URL=https://api.example.com/api/v1
-```
-
-| Variable | Purpose | Expected value |
-| --- | --- | --- |
-| `EXPO_PUBLIC_API_BASE_URL` | Base URL used by the frontend mission API client | A device-reachable HTTP(S) API URL including `/api/v1` |
-
-The URL above is a placeholder. Obtain the backend URL from the team and configure it locally or in the deployment environment. Use the API base URL, not a Swagger/documentation page URL.
-
-Variables beginning with `EXPO_PUBLIC_` are included in the client bundle and are visible to users. Do not place secrets, private tokens, or database credentials in them. Local environment files are ignored by Git.
-
-For a physical device, `localhost` refers to that device. Use a reachable LAN address or a publicly accessible backend. For browser access, the backend must allow the frontend origin through CORS, including `http://localhost:8081` when that is the local Expo origin and `https://azas-fe-xi.vercel.app` for the deployed demo. An HTTPS frontend needs an HTTPS API to avoid mixed-content blocking.
+To rebuild the bundle from a verified raw snapshot in `src/mocks/mission`, run `python3 scripts/pack-mission-mocks.py`. The raw snapshot stays local. The bundled trajectory coordinates use 1 m increments, and velocity components use 1 mm/s increments. Sample times and on-surface sky values keep their captured precision.
 
 ### 3. Start the web app
 
@@ -173,8 +159,7 @@ Restart the development server after changing environment configuration. If Expo
 No frontend database, migration, seed command, NASA API key, or local TIFF-processing step is required for the checked-in demo assets.
 
 - Planet textures, lunar mosaic derivatives, candidate panoramas, launch-site photographs, and the launch video are loaded from repository assets.
-- Live landing-site records, date opportunities, launch options, trajectories, and post-landing reports come from the backend.
-- Bundled assets do not make the complete mission workflow available offline.
+- Landing-site records, date opportunities, launch options, trajectories, and post-landing reports ship as compressed assets.
 - When using a different backend dataset, keep candidate site codes compatible with the bundled site-specific assets or provide matching assets.
 
 ## Backend integration
@@ -227,8 +212,7 @@ When importing this repository into Vercel:
 
 1. Use the repository root as the project root and retain the checked-in Vercel configuration.
 2. Select a Node.js version compatible with the installed Expo SDK.
-3. Add `EXPO_PUBLIC_API_BASE_URL` to the appropriate Vercel environment, including Production.
-4. Ensure the backend allows the deployment origin through CORS.
+3. Use the bundled data for static hosting. Configure the live API variables and backend CORS only when opting into live mode.
 5. Deploy and open the generated URL in landscape orientation.
 
 The public API URL is bundled during export. Changing it in Vercel requires a new build/deployment; it does not update an already exported bundle.
@@ -320,7 +304,7 @@ No local replacement for the backend analysis engine or source-DEM generation pi
 | Installation rejects the Node version | Check `node --version` against the Expo engine requirement above |
 | Rotate-device prompt | Rotate the device or widen the browser window |
 | Blank or unavailable 3D view | Enable WebGL/hardware acceleration and try a compatible browser |
-| Landing sites or mission results do not load | Check API reachability, the full `/api/v1` base URL, browser network errors, and backend CORS |
+| Landing sites or mission results do not load | Check that the static mission assets were exported and are reachable. In live mode, check the API URL and CORS. |
 | Works on desktop but not a physical phone | Replace a localhost API URL with a device-reachable address |
 | Environment changes do not appear | Restart Expo; for Vercel, rebuild and redeploy |
 | Analysis queue is full | The backend returned HTTP 429; retry after the queue clears |

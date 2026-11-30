@@ -1,5 +1,6 @@
 import { launchSiteLabel, type LaunchSite } from './launch-sites';
 import type { LunarSite } from './lunar-sites';
+import { loadMockResponse } from './mission-mock';
 import { createSurfaceTrack, type SurfaceReport } from './surface-sky-data';
 import { siteConditionsFromMean, type MeanDailyVisibility } from './site-conditions';
 
@@ -7,6 +8,9 @@ const baseUrl = (process.env.EXPO_PUBLIC_API_BASE_URL ?? 'https://api.azas.n-e.k
 export const defaultDeadline = '2029-12-31';
 
 async function request<T>(path: string, signal: AbortSignal, options: RequestInit = {}): Promise<T> {
+  if (process.env.EXPO_PUBLIC_MISSION_SOURCE !== 'live') {
+    return await loadMockResponse(path, signal, options) as T;
+  }
   const response = await fetch(baseUrl + path, { ...options, signal });
   if (response.status === 429) throw new Error('The analysis queue is full. Try again shortly.');
   if (!response.ok) throw new Error(`The mission service could not complete the request (HTTP ${response.status}).`);

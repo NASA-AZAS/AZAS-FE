@@ -162,8 +162,8 @@ test('sky reuses the first matching surface candidate and retries the lookup onl
     { ...opportunities, analysisRunId: 'other' }, { ...opportunities, earliestTouchdownUtc: utc(start + 600000) }]) {
     const requests = [];
     const api = loadSource('mission-api.ts', {
-      './surface-sky-data': data, './launch-sites': {}, './site-conditions': { siteConditionsFromMean: () => undefined },
-    }, { fetch: async url => {
+      './mission-mock': {}, './surface-sky-data': data, './launch-sites': {}, './site-conditions': { siteConditionsFromMean: () => undefined },
+    }, { process: { env: { EXPO_PUBLIC_MISSION_SOURCE: 'live' } }, fetch: async url => {
       const path = new URL(url).pathname.split('/analyses/run')[1];
       requests.push(path);
       let payload;

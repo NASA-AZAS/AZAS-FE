@@ -16,6 +16,7 @@
     "expo-splash-screen": "~58.0.14",
     "expo-status-bar": "~58.0.5",
     "expo-video": "~58.0.14",
+    "fflate": "0.8.3",
     "open-bot-avatar": "^0.2.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
